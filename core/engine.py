@@ -13,7 +13,7 @@ The simulator never decides WHO runs next. It always asks the policy
 (see the `policies` package), so every policy plugs into the same engine.
 
 Between two ticks the user can also manage a live process, like in a real task manager:
-create(), kill(), suspend(), resume() and set_priority().
+create(), kill(), crash(), suspend(), resume() and set_priority().
 """
 
 from core.pcb import NEW, READY, RUNNING, WAITING, SUSPENDED, TERMINATED
@@ -254,19 +254,36 @@ class Simulator:
                                        f"burst {p.burst}, priority {p.priority})")
         return self.events[first_new_event:]
 
-    def kill(self, pid):
-        """Terminate a process immediately, whatever it is doing."""
+    def kill(self, pid, fault=None):
+        """Terminate a process immediately, whatever it is doing.
+
+        `fault` is used by crash(): the reason why the operating system had to terminate the process.
+        """
         p = self._alive(pid)
         first_new_event = len(self.events)
         old_state = p.state
         self._take_away(p)
         p.state = TERMINATED
         p.killed = True
+        p.fault = fault
         p.finish = self.time
-        self._log(self.time, "manage", f"{p.pid} killed by the user: {old_state} -> TERMINATED "
-                                       f"({p.remaining} of {p.burst} CPU units were never executed)")
+        lost = f"({p.remaining} of {p.burst} CPU units were never executed)"
+        if fault is None:
+            self._log(self.time, "manage", f"{p.pid} killed by the user: {old_state} -> TERMINATED {lost}")
+        else:
+            others = sum(1 for other in self.processes if other.state != TERMINATED)
+            self._log(self.time, "fault", f"FAULT in {p.pid} ({fault}): {old_state} -> TERMINATED {lost}. "
+                                          f"The fault is contained: {others} other process(es) are not affected")
         self._check_finished()
         return self.events[first_new_event:]
+
+    def crash(self, pid, reason="illegal memory access"):
+        """The RUNNING process does something forbidden. The OS terminates it, and only it."""
+        p = self._alive(pid)
+        if p.state != RUNNING:
+            raise ValueError(f"Only the RUNNING process can crash: a fault happens while instructions execute. "
+                             f"{p.pid} is {p.state}.")
+        return self.kill(pid, fault=reason)
 
     def suspend(self, pid):
         """Pause a process: it keeps its PCB, but it cannot get the CPU until it is resumed.

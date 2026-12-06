@@ -5,6 +5,11 @@
     response time   = first time on the CPU - arrival
     throughput      = finished processes / total time
     CPU utilisation = time the CPU ran processes / total time
+
+Averages do not show whether a policy is FAIR, so we also report how unevenly the waiting is shared:
+
+    longest waiting = the waiting time of the process that waited the most
+    waiting spread  = standard deviation of the waiting times (0 = everybody waited equally long)
 """
 
 from core.engine import IDLE, SWITCH
@@ -23,6 +28,7 @@ def process_rows(sim):
             "start": p.start,
             "finish": p.finish,
             "killed": p.killed,
+            "fault": p.fault,
             # A killed process never completed, so it has no turnaround or waiting time to report.
             "turnaround": None if p.killed else p.turnaround,
             "waiting": p.waited if p.finish is not None and not p.killed else None,
@@ -34,6 +40,14 @@ def process_rows(sim):
 def _average(values):
     values = [v for v in values if v is not None]
     return sum(values) / len(values) if values else None
+
+
+def _spread(values):
+    """Standard deviation of a list of numbers (None for an empty list)."""
+    mean = _average(values)
+    if mean is None:
+        return None
+    return (sum((v - mean) ** 2 for v in values) / len(values)) ** 0.5
 
 
 def summary(sim):
@@ -52,6 +66,8 @@ def summary(sim):
         "avg_turnaround": _average([p.turnaround for p in done]),
         "avg_waiting": _average([p.waited for p in done]),
         "avg_response": _average([p.response for p in done]),
+        "max_waiting": max((p.waited for p in done), default=None),
+        "waiting_spread": _spread([p.waited for p in done]),
         "throughput": len(done) / total_time if total_time else 0.0,
         "cpu_utilisation": 100.0 * busy / total_time if total_time else 0.0,
         "context_switches": sim.context_switches,

@@ -10,16 +10,17 @@ from policies import ALL
 
 
 class CompareTab(ttk.Frame):
-    CHARTS = [                       # (metric key, chart title) - for all four, lower is better
+    CHARTS = [                       # (metric key, chart title) - for all of them, lower is better
         ("avg_waiting", "Average waiting time"),
+        ("max_waiting", "Longest waiting time"),
         ("avg_turnaround", "Average turnaround time"),
         ("avg_response", "Average response time"),
         ("context_switches", "Context switches"),
     ]
     COLUMNS = [                      # (key, heading, width)
-        ("policy", "Policy", 190), ("kind", "Type", 130), ("turnaround", "Avg turnaround", 120),
-        ("waiting", "Avg waiting", 110), ("response", "Avg response", 110),
-        ("switches", "Context switches", 130), ("util", "CPU utilisation", 120), ("time", "Total time", 90),
+        ("policy", "Policy", 170), ("kind", "Type", 120), ("turnaround", "Avg turnaround", 110),
+        ("waiting", "Avg waiting", 100), ("longest", "Longest wait", 100), ("response", "Avg response", 105),
+        ("switches", "Context switches", 115), ("util", "CPU utilisation", 110), ("time", "Total time", 80),
     ]
 
     def __init__(self, parent, get_workload, get_settings):
@@ -43,13 +44,14 @@ class CompareTab(ttk.Frame):
             self.tree.column(key, width=width, anchor="w" if key in ("policy", "kind") else "center")
         self.tree.pack(fill="x", pady=(12, 10))
 
+        # The notes are packed before the charts, so a small window shrinks the charts, not the notes.
+        self.notes = ttk.Label(self, justify="left")
+        self.notes.pack(side="bottom", anchor="w", pady=(10, 0))
+
         self.canvas = tk.Canvas(self, height=250, background=theme.PANEL,
                                 highlightthickness=1, highlightbackground=theme.LINE)
         self.canvas.pack(fill="both", expand=True)
         self.canvas.bind("<Configure>", lambda event: self._draw_charts())
-
-        self.notes = ttk.Label(self, justify="left")
-        self.notes.pack(anchor="w", pady=(10, 0))
 
     # ------------------------------------------------------------------ running
 
@@ -70,7 +72,8 @@ class CompareTab(ttk.Frame):
         for policy, m in self._rows:
             self.tree.insert("", "end", values=(
                 policy.NAME, "preemptive" if policy.PREEMPTIVE else "non-preemptive",
-                f"{m['avg_turnaround']:.2f}", f"{m['avg_waiting']:.2f}", f"{m['avg_response']:.2f}",
+                f"{m['avg_turnaround']:.2f}", f"{m['avg_waiting']:.2f}", m["max_waiting"],
+                f"{m['avg_response']:.2f}",
                 m["context_switches"], f"{m['cpu_utilisation']:.0f}%", m["total_time"]))
         self._draw_charts()
         self.notes.configure(text="\n".join(self._observations()))
@@ -89,7 +92,8 @@ class CompareTab(ttk.Frame):
             best = min(m[key] for _policy, m in self._rows)
             winners = ", ".join(policy.NAME for policy, m in self._rows if m[key] == best)
             value = f"{best:.2f}" if isinstance(best, float) else str(best)
-            lines.append(f"Lowest {title.lower()}:  {winners}  ({value})")
+            label = "Fairest (shortest longest wait)" if key == "max_waiting" else f"Lowest {title.lower()}"
+            lines.append(f"{label}:  {winners}  ({value})")
         return lines
 
     # ------------------------------------------------------------------ drawing
@@ -112,7 +116,7 @@ class CompareTab(ttk.Frame):
         values = [m[key] for _policy, m in self._rows]
         highest = max(values) or 1
         best = min(values)
-        base = height - 30                               # y of the bottom of the bars
+        base = height - 40                               # y of the bottom of the bars
         room = base - 58                                 # height of the tallest bar
         bar = (width - 16) / len(values)                 # space for one bar
 
@@ -128,5 +132,6 @@ class CompareTab(ttk.Frame):
                                text=f"{value:.2f}" if isinstance(value, float) else str(value),
                                font=theme.FONTS["small_bold"] if is_best else theme.FONTS["small"],
                                fill=theme.STATE_COLORS["RUNNING"] if is_best else theme.MUTED)
-            canvas.create_text(left + bar / 2, base + 12, text=policy.SHORT,
+            below = 12 + (13 if bar < 40 and j % 2 else 0)       # narrow bars: names on two lines
+            canvas.create_text(left + bar / 2, base + below, text=policy.SHORT,
                                font=theme.FONTS["small"], fill=theme.TEXT)

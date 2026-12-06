@@ -157,6 +157,8 @@ class StateBoard(tk.Canvas):
             return f"I/O: {p.io_left} left"
         if p.state == SUSPENDED:
             return f"left {p.remaining}"
+        if p.fault:
+            return f"crashed at {p.finish}"
         return f"killed at {p.finish}" if p.killed else f"done at {p.finish}"
 
     def _draw_cpu_note(self, x, width):

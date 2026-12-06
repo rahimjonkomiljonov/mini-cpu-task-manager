@@ -85,6 +85,13 @@ class ControlBar(ttk.Frame):
             "aging": self.aging.get(),
         }
 
+    def apply(self, policy, quantum, cs_cost, aging):
+        """Set all the settings at once (used by the demo buttons). The caller starts the simulation again."""
+        self.policy.set(policy)
+        self.quantum.set(str(quantum))
+        self.cs_cost.set(str(cs_cost))
+        self.aging.set(aging)
+
     def _changed(self, _event=None):
         settings = self.settings()
         if settings != self._last:                       # ignore events that changed nothing

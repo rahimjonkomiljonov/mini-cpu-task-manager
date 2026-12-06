@@ -30,7 +30,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: python -m pip install pyinstaller
-      - run: python -m unittest tests.test_engine tests.test_manage -v     # the simulator must be correct first
+      - run: python -m unittest tests.test_engine tests.test_manage tests.test_scenarios tests.test_lab -v     # the simulator must be correct first
       - run: python build_app.py
       - name: Start the Mac application and check that it stays open
         if: runner.os == 'macOS'

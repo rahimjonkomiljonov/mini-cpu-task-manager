@@ -231,5 +231,53 @@ class RulesThatAlwaysHoldWhileTheUserInterferes(unittest.TestCase):
                     self.assertEqual(p.turnaround, p.burst + p.io_waited + p.waited + p.suspended_time)
 
 
+class Crash(unittest.TestCase):
+    """A fault in one process must not touch the other processes."""
+
+    def test_only_the_running_process_can_crash(self):
+        sim = start("FCFS", samples.load(CLASSIC), ticks=3)                     # P1 is running
+        with self.assertRaises(ValueError):
+            sim.crash("P2")                                                     # P2 is only READY
+        with self.assertRaises(ValueError):
+            sim.crash("P4")                                                     # P4 has not arrived
+        self.assertEqual((sim.processes[1].state, sim.processes[3].state), (READY, NEW))
+
+    def test_a_crash_terminates_that_process_and_the_others_carry_on(self):
+        sim = start("Round Robin", samples.load(CLASSIC), ticks=3, quantum=2)
+        running = sim.running                                                   # P2 is on the CPU
+        others = [p for p in sim.processes if p is not running]
+        sim.crash(running.pid, "illegal memory access")
+        self.assertEqual((running.state, running.killed, running.fault), (TERMINATED, True, "illegal memory access"))
+        self.assertEqual(running.context["PC"], running.pc)                     # its context was saved
+        self.assertTrue(any(kind == "fault" for _t, kind, _text in sim.events))
+        sim.run_all()
+        for p in others:                                                        # nobody else was harmed
+            self.assertEqual((p.state, p.killed, p.remaining), (TERMINATED, False, 0))
+
+    def test_a_crashed_process_is_left_out_of_the_averages(self):
+        sim = start("FCFS", samples.load(CLASSIC), ticks=3)
+        sim.crash("P1")
+        sim.run_all()
+        m = metrics.summary(sim)
+        self.assertEqual((m["finished"], m["killed"]), (3, 1))
+        row = [r for r in metrics.process_rows(sim) if r["pid"] == "P1"][0]
+        self.assertEqual((row["fault"], row["turnaround"]), ("illegal memory access", None))
+
+    def test_random_crashes_never_break_the_rules(self):
+        rng = random.Random(7)
+        for _ in range(100):
+            sim = Simulator(samples.load(CLASSIC), rng.choice(ALL), quantum=rng.randint(1, 3),
+                            cs_cost=rng.randint(0, 2))
+            for _ in range(60):
+                if sim.finished:
+                    break
+                sim.step()
+                if sim.running is not None and rng.random() < 0.2:
+                    sim.crash(sim.running.pid)
+            sim.run_all()
+            self.assertTrue(all(p.state == TERMINATED for p in sim.processes))
+            self.assertEqual(len(sim.gantt), sim.time)
+
+
 if __name__ == "__main__":
     unittest.main()

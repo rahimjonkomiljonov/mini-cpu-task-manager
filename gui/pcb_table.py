@@ -69,7 +69,8 @@ class PCBTable(ttk.Frame):
         io = f"at {p.io_at} for {p.io_time}" if p.io_at is not None else dash
         # While a process runs, its registers are in the CPU; the copy in the PCB is out of date.
         context = "(on the CPU)" if p.state == RUNNING else show_context(p.context)
-        finish = dash if p.finish is None else (f"{p.finish} killed" if p.killed else p.finish)
+        how = "crashed" if p.fault else "killed"
+        finish = dash if p.finish is None else (f"{p.finish} {how}" if p.killed else p.finish)
         return (p.pid, p.state, p.arrival, p.burst, p.remaining, context, priority, io, p.waited,
                 dash if p.start is None else p.start, finish)
 
@@ -94,7 +95,7 @@ class EventLog(ttk.Frame):
         "arrive": theme.STATE_COLORS["READY"], "dispatch": theme.STATE_COLORS["RUNNING"],
         "preempt": "#B4530A", "switch": theme.SWITCH_COLOR, "io": theme.STATE_COLORS["WAITING"],
         "io_done": "#0E7C86", "finish": theme.STATE_COLORS["TERMINATED"], "aging": "#B0277F",
-        "manage": theme.MANAGE_COLOR,
+        "manage": theme.MANAGE_COLOR, "fault": theme.MANAGE_COLOR,
     }
 
     def __init__(self, parent):
@@ -112,7 +113,7 @@ class EventLog(ttk.Frame):
         self.text.tag_configure("time", foreground=theme.MUTED, font=theme.FONTS["small_bold"])
         for kind, color in self.COLORS.items():
             self.text.tag_configure(kind, foreground=color)
-        for kind in ("switch", "manage"):
+        for kind in ("switch", "manage", "fault"):
             self.text.tag_configure(kind, font=theme.FONTS["small_bold"])
 
     def add(self, events):

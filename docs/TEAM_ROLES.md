@@ -168,11 +168,21 @@ what every test checks.
 - Suggested order: week 1 read and run; week 2 improvements; week 3 report, screenshots and demo practice.
 - Check the deadline and the exact requirements with the professor.
 
-## If the project must also show later topics
+## The later topics are already in the program
 
-Some ideas that fit this program:
+The **Demos** tab and the **Concurrency lab** tab cover threads, race conditions, mutual exclusion, deadlock and
+fault containment (see [CONCEPTS.md](CONCEPTS.md)). Suggested owners:
 
-- **Threads**: run the simulation in a worker thread and show that the window stays responsive.
-- **Synchronization**: add a shared resource with a lock; a process that cannot get the lock moves to WAITING.
-- **Deadlock**: add two resources, let two processes take them in a different order, and detect the cycle.
+- Role 2 (FCFS, SJF, SRTF): the fair / unfair demos and the fairness metrics (`core/scenarios.py`, `core/metrics.py`).
+- Role 3 (Priority): the starvation and aging demos.
+- Role 4 (Round Robin): the quantum demos, and `core/lab/threads.py` (concurrency versus parallelism).
+- Role 5: `core/lab/race.py` and `core/lab/real_threads.py`.
+- Role 6: the Crash button and `core/lab/faults.py`.
+- Role 7: the lab pages in `gui/lab/` and `gui/demos.py`.
+- Role 8: `tests/test_scenarios.py`, `tests/test_lab.py`; `core/lab/deadlock.py` with Role 1.
+
+Ideas that are still missing:
+
+- **Deadlock avoidance**: the Banker's algorithm (grant a request only if the system stays in a safe state).
+- **Semaphores and producer-consumer**: a bounded buffer with two semaphores.
 - **Memory**: give every process a memory size and admit it only when memory is free.

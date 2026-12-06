@@ -8,8 +8,13 @@ every process is a coloured card that moves between the process states, while th
 Gantt chart, the PCB table and the event log explain what the scheduler just did.
 
 It is also a small **task manager**: while the simulation runs you can create a process,
-**kill** it, **suspend** it, **resume** it and change its **priority**, and watch how the
+**kill** it, make it **crash**, **suspend** it, **resume** it and change its **priority**, and watch how the
 scheduler reacts.
+
+The **Demos** tab has one button for every behaviour (FCFS fair and unfair, SJF, SRTF, Priority and starvation,
+Round Robin, ...): press it and the right processes are created and run. The **Concurrency lab** tab shows
+threads, race conditions, deadlock and fault containment. What each button shows, and the numbers to expect, is in
+[docs/CONCEPTS.md](docs/CONCEPTS.md).
 
 ![The Simulation tab](docs/screenshots/1_simulation.png)
 
@@ -33,8 +38,8 @@ If Python says that tkinter is missing (Ubuntu / Debian):
 sudo apt install python3-tk
 ```
 
-Tested with Python 3.12 and Tk 8.6 on Windows 11 and on Linux. The program uses only the standard
-library, so it should also run on macOS, but test it on the computer you will use for the demo.
+Tested with Python 3.12 and Tk 8.6 on Windows 11 and on Linux, and with Python 3.13 and Tk 9.0 on macOS
+(all tests pass). The program uses only the standard library.
 
 ## Build the application
 
@@ -76,9 +81,12 @@ The applications are not signed, so the first start shows a warning:
 7. Open the **Results** tab for the metrics, and the **Compare policies** tab to run all policies on the
    same workload.
 8. Build your own workload with the form on the left: **Add process**, **Remove selected**, **Clear all**, **Random**.
-9. Be the task manager: run a few ticks, click a row in the PCB table and press **Suspend**. The card moves to
+9. Press a button in the **Demos** tab, for example **Round Robin: Fair turns**. The processes are created, Round Robin
+   is chosen and the run starts. A banner above the picture says what to watch. Open **Concurrency lab** for threads,
+   the race condition and the deadlock. See [docs/CONCEPTS.md](docs/CONCEPTS.md).
+10. Be the task manager: run a few ticks, click a row in the PCB table and press **Suspend**. The card moves to
    SUSPENDED and the scheduler ignores it. Press **Resume**, **Kill** or **Priority...** (a right-click on the row
-   shows the same actions). **Add process** now creates a process live, without going back to time 0.
+   shows the same actions). **Crash** makes the running process fault: only that process dies. **Add process** now creates a process live, without going back to time 0.
    **Reset** replays the workload from time 0 with every process alive again.
 
 ![Managing live processes](docs/screenshots/6_task_manager.png)
@@ -96,6 +104,12 @@ The applications are not signed, so the first start shows a warning:
 | Context switch | event "Context switch #3: P1 -> P3"; "context saved in its PCB: PC=2, ACC=3" and "context loaded from its PCB"; the **CPU registers** box under the running card; the CS blocks; the counter in the status bar | `Simulator._schedule`, `_save_context`, `_dispatch` |
 | Managing a process | the buttons Kill, Suspend, Resume, Priority... above the PCB table; Add process during a run | `Simulator.create`, `kill`, `suspend`, `resume`, `set_priority` |
 | Scheduling metrics | Results tab and Compare tab | `core/metrics.py` |
+| Fairness | tiles "Longest waiting" and "Waiting spread"; the Compare chart "Longest waiting time" | `core/metrics.py` |
+| Fair / unfair outcomes of FCFS, SJF, SRTF | Demos tab | `core/scenarios.py` |
+| Concurrency and multithreading | Concurrency lab, page "Concurrency & threads" | `core/lab/threads.py` |
+| Race condition and mutex | Concurrency lab, page "Race condition" (also real Python threads) | `core/lab/race.py`, `core/lab/real_threads.py` |
+| Deadlock: the four conditions, prevention, recovery | Concurrency lab, page "Deadlock" | `core/lab/deadlock.py` |
+| Fault containment | Concurrency lab, page "Fault containment"; the **Crash** button | `core/lab/faults.py`, `Simulator.crash` |
 | Ready queue | the READY column is in real queue order (head on top) | `Simulator.ready` |
 | Preemption | event "P1 preempted: RUNNING -> READY" | `Simulator._schedule` |
 | I/O wait | the WAITING column, "I/O: 2 left" | `Simulator._leave_cpu`, `Simulator._finish_io` |
@@ -113,7 +127,9 @@ mini_task_manager/
 │   ├── pcb.py               the Process Control Block and the process states
 │   ├── engine.py            the clock, the five phases of one tick, and the task-manager operations
 │   ├── metrics.py           turnaround, waiting, response, throughput, CPU utilisation
-│   └── samples.py           ready-made workloads
+│   ├── samples.py           ready-made workloads
+│   ├── scenarios.py         every button of the Demos tab: workload, policy, settings, what to watch
+│   └── lab/                 the Concurrency lab models (no window code): threads, race, deadlock, faults
 ├── policies/                one small file per scheduling policy
 │   ├── __init__.py          the list of policies and the "contract" they follow
 │   ├── fcfs.py  sjf.py  srtf.py
@@ -126,15 +142,20 @@ mini_task_manager/
 │   ├── state_board.py       the state columns with moving cards, and the CPU registers
 │   ├── gantt.py             the live Gantt chart
 │   ├── pcb_table.py         the PCB table and the event log
+│   ├── demos.py             the Demos tab (one button per demo)
+│   ├── lab/                 the Concurrency lab tab: one page per topic
 │   ├── results.py           the Results tab
 │   ├── compare.py           the Compare policies tab
 │   └── theme.py             colours, fonts, widget styles
 ├── tests/
 │   ├── test_engine.py       answers checked against hand-made Gantt charts + rules that must always hold
-│   ├── test_manage.py       kill / suspend / resume / priority / create, and the saved CPU context
+│   ├── test_manage.py       kill / crash / suspend / resume / priority / create, and the saved CPU context
+│   ├── test_scenarios.py    every demo button shows the numbers its text claims
+│   ├── test_lab.py          threads, race condition, deadlock, fault containment, real threads
 │   └── test_gui.py          opens the window and presses the buttons (skipped without a display)
 ├── assets/                  the application icon (drawn by tools/make_icon.py)
 └── docs/
+    ├── CONCEPTS.md          what each concept means, which button shows it, what to expect
     ├── TEAM_ROLES.md        who owns which part (8 members)
     ├── REPORT_TEMPLATE.md   outline of the technical report, with results from the program
     └── screenshots/
@@ -199,6 +220,9 @@ If either copy is removed, a process continues with the registers of another pro
 
 ### The rules for managing a live process
 
+- **Crash** works only for the RUNNING process (a fault happens while instructions execute). It terminates that
+  process, saves its context, logs a FAULT and leaves everybody else untouched. Like a killed process it is not
+  counted in the averages.
 - **Kill** works in every state. The process moves to TERMINATED and is marked "killed". Killed processes are
   **not counted** in the average turnaround, waiting and response times, because they never completed.
 - **Suspend** works for a READY, RUNNING or WAITING process (not for a NEW one: it has not arrived).
@@ -261,10 +285,17 @@ python3 -m unittest -v
 - **Rules that always hold**: 300 random workloads are run with every policy, and for each process
   `turnaround = burst + I/O time + waiting` must be true, the CPU must execute exactly the total burst time, and so on.
   300 more runs do the same while a "user" kills, suspends, resumes and creates processes at random moments.
-- **The window**: `tests/test_gui.py` opens the real window, runs every policy on every sample and presses the main
-  buttons. These tests are skipped when the computer has no display.
+- **The demo buttons**: `tests/test_scenarios.py` runs every scheduling demo and checks the numbers quoted in
+  [docs/CONCEPTS.md](docs/CONCEPTS.md) (waiting times, "unfair" outcomes, utilisation).
+- **The Concurrency lab**: `tests/test_lab.py` checks the lost update and the mutex (every interleaving of the first 14
+  instructions), that the deadlock really has all four conditions, that breaking any one of them prevents it, and that a
+  fault stays inside its process.
+- **The window**: `tests/test_gui.py` opens the real window, runs every policy on every sample, presses every demo button
+  and the main buttons. These tests are skipped when the computer has no display.
 
 ## A demo plan (about 5 minutes)
+
+(For a longer demo of every topic, see "A ten-minute demo order" in [docs/CONCEPTS.md](docs/CONCEPTS.md).)
 
 1. **Process states and the PCB**: Classic mix, FCFS, press Step eight times. Point at a card moving
    NEW -> READY -> RUNNING -> TERMINATED and at the same row in the PCB table.
@@ -278,5 +309,6 @@ python3 -m unittest -v
 
 ## Limits and ideas
 
-The simulator has one CPU, one I/O operation per process and no memory management.
+The scheduler has one CPU, one I/O operation per process and no memory management. The Concurrency lab pages are
+deterministic simulations (so they behave the same every time); only its "Real threads" buttons use Python threads.
 Ideas for extensions are listed for every team member in [docs/TEAM_ROLES.md](docs/TEAM_ROLES.md).

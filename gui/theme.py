@@ -91,13 +91,15 @@ def setup(root):
     style.configure("Muted.TLabel", foreground=MUTED, font=FONTS["small"])
     style.configure("PanelMuted.TLabel", background=PANEL, foreground=MUTED, font=FONTS["small"])
     style.configure("Title.TLabel", font=FONTS["title"])
+    style.configure("Banner.TLabel", background="#E6EEFC", foreground=TEXT, font=FONTS["bold"])
     style.configure("Clock.TLabel", font=FONTS["big"], foreground=ACCENT)
     style.configure("TLabelframe", background=BG, bordercolor=LINE)
     style.configure("TLabelframe.Label", background=BG, foreground=TEXT, font=FONTS["bold"])
     style.configure("TButton", padding=(10, 5), background=PANEL, bordercolor=LINE, lightcolor=PANEL, darkcolor=PANEL)
     style.map("TButton", background=[("disabled", BG), ("pressed", "#D5DCE6"), ("active", "#E6EBF2")],
               foreground=[("disabled", "#A9B4C2")])
-    style.configure("Small.TButton", padding=(8, 2), font=FONTS["small"])
+    style.configure("Small.TButton", padding=(8, 2), font=FONTS["small"], width=0)   # width 0: as wide as the text
+    style.configure("Demo.TButton", padding=(10, 4), width=0)
     style.configure("Accent.TButton", background=ACCENT, foreground="#FFFFFF", font=FONTS["bold"], padding=(14, 5),
                     bordercolor=ACCENT, lightcolor=ACCENT, darkcolor=ACCENT)
     style.map("Accent.TButton",

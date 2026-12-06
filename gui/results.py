@@ -14,10 +14,12 @@ class ResultsTab(ttk.Frame):
     ]
     TILES = [                        # (key, caption)
         ("avg_turnaround", "Average turnaround"), ("avg_waiting", "Average waiting"),
-        ("avg_response", "Average response"), ("cpu_utilisation", "CPU utilisation"),
+        ("avg_response", "Average response"), ("max_waiting", "Longest waiting (fairness)"),
+        ("waiting_spread", "Waiting spread (std dev)"), ("cpu_utilisation", "CPU utilisation"),
         ("throughput", "Throughput (per tick)"), ("context_switches", "Context switches"),
         ("switch_time", "Ticks lost to switching"), ("idle_time", "Idle ticks"),
     ]
+    PER_ROW = 5                      # summary tiles in one row
 
     def __init__(self, parent):
         super().__init__(parent, padding=14)
@@ -28,8 +30,8 @@ class ResultsTab(ttk.Frame):
         self.values = {}
         for i, (key, caption) in enumerate(self.TILES):
             tile = ttk.Frame(tiles, style="Panel.TFrame", padding=(14, 10))
-            tile.grid(row=i // 4, column=i % 4, sticky="nsew", padx=5, pady=5)
-            tiles.columnconfigure(i % 4, weight=1, uniform="tile")
+            tile.grid(row=i // self.PER_ROW, column=i % self.PER_ROW, sticky="nsew", padx=5, pady=5)
+            tiles.columnconfigure(i % self.PER_ROW, weight=1, uniform="tile")
             self.values[key] = ttk.Label(tile, text="-", style="Panel.TLabel", font=theme.FONTS["big"])
             self.values[key].pack(anchor="w")
             ttk.Label(tile, text=caption, style="PanelMuted.TLabel").pack(anchor="w")
@@ -48,7 +50,7 @@ class ResultsTab(ttk.Frame):
                   text="Turnaround = Finish - Arrival        Waiting = time spent in the READY queue        "
                        "Response = first time on the CPU - Arrival\n"
                        "For a process without I/O:  Waiting = Turnaround - Burst.   "
-                       "Averages use the processes that have finished so far; killed processes are left out."
+                       "Averages use the processes that have finished so far; killed and crashed processes are left out."
                   ).pack(anchor="w", pady=(8, 0))
 
     @staticmethod
@@ -75,7 +77,7 @@ class ResultsTab(ttk.Frame):
         for row in metrics.process_rows(sim):
             values = [self._text(row[key]) for key, _ in self.COLUMNS]
             if row["killed"]:
-                values[0] += " (killed)"
+                values[0] += " (crashed)" if row["fault"] else " (killed)"
             self.tree.insert("", "end", values=values)
         if m["finished"]:
             self.tree.insert("", "end", tags=("average",), values=(

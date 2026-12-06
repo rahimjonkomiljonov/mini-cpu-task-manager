@@ -61,7 +61,8 @@ class PCB:
         # The saved CPU context: the register values this process had when it last left the CPU.
         # A context switch copies the CPU registers here (save) and later back to the CPU (restore).
         self.context = {"PC": 0, "ACC": 0}
-        self.killed = False                  # terminated by the user before it finished?
+        self.killed = False                  # terminated before it finished (by the user, or by a fault)?
+        self.fault = None                    # if it crashed: what it did wrong
         # ---- accounting: used for the scheduling metrics ----
         self.start = None                    # first time the process got the CPU
         self.finish = None                   # time the process terminated

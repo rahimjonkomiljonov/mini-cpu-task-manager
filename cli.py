@@ -52,16 +52,17 @@ def print_results(sim):
     m = metrics.summary(sim)
     print(f"\nAverage turnaround {show(m['avg_turnaround'])} | waiting {show(m['avg_waiting'])} | "
           f"response {show(m['avg_response'])}")
+    print(f"Longest waiting {m['max_waiting']} | waiting spread (std dev) {show(m['waiting_spread'])}")
     print(f"Context switches {m['context_switches']} | CPU utilisation {m['cpu_utilisation']:.0f}% | "
           f"throughput {m['throughput']:.3f} processes per tick | total time {m['total_time']}")
 
 
 def compare(workload, quantum, cs_cost, aging):
-    print(f"{'Policy':<24}{'Turnaround':>11}{'Waiting':>9}{'Response':>10}{'Switches':>10}{'Time':>6}")
+    print(f"{'Policy':<24}{'Turnaround':>11}{'Waiting':>9}{'Longest':>9}{'Response':>10}{'Switches':>10}{'Time':>6}")
     for name, policy in POLICIES.items():
         sim = run_one(workload, policy, quantum, cs_cost, aging, quiet=True)
         m = metrics.summary(sim)
-        print(f"{name:<24}{show(m['avg_turnaround']):>11}{show(m['avg_waiting']):>9}"
+        print(f"{name:<24}{show(m['avg_turnaround']):>11}{show(m['avg_waiting']):>9}{m['max_waiting']:>9}"
               f"{show(m['avg_response']):>10}{m['context_switches']:>10}{m['total_time']:>6}")
 
 
